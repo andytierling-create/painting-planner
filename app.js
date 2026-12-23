@@ -1,13 +1,14 @@
 {
 const LINE_COLOURS = [['White', '#ffffff'], ['Black', '#000000'], ['Red', '#e3262b'], ['Yellow', '#ffe100'], ['Blue', '#1f4fe0']];
 const DEFAULTS = () => ({
-  tab: 'grid', look: 'colour',
+  tab: 'grid', look: 'colour', mirror: false, flip: false,
   grid: { on: true, numbers: false, fill: 'photo', square: true, long: 12, cols: 9, rows: 12, colour: '#ffffff', weight: 1 },
   colour: { on: false, n: 8 },
   values: { on: true, n: 5, isolate: null },
   dropper: null, kept: [],
 });
 
+let photo = null; // the photo as it was added, before mirroring or flipping
 let project = null, picture = null, shown = null;
 let target = null; // colour being mixed when it was picked from a swatch, not from under the dropper
 const S = () => project.settings;
@@ -31,14 +32,14 @@ const remembered = () => { try { return localStorage.getItem('open-project'); } 
 /* ---------- Home ---------- */
 async function showHome() {
   await flush();
-  project = picture = shown = null; remember(null);
+  project = picture = shown = photo = null; remember(null);
   $('editor').hidden = true; $('home').hidden = false;
   const list = (await Store.list()).sort((a, b) => b.updated - a.updated);
   $('projects').className = list.length ? '' : 'empty';
   $('projects').replaceChildren(
     el('button', { id: 'new', textContent: list.length ? 'New project from a photo' : 'Choose a photo to start planning', onclick: () => $('file').click() }),
     ...list.map(p => el('div', { className: 'project' },
-      el('button', { className: 'open', label: 'Open ' + p.name, onclick: () => open(p) }, el('img', { src: p.thumb, alt: '' })),
+      el('button', { className: 'open', label: 'Open ' + p.name, onclick: () => open(p) }, el('img', { src: p.thumb, alt: '', style: `transform:scale(${p.settings.mirror ? -1 : 1},${p.settings.flip ? -1 : 1})` })),
       el('div', {}, el('b', { textContent: p.name }), el('button', { className: 'quiet del', textContent: 'Delete', label: 'Delete ' + p.name, onclick: () => askDelete(p) })))));
 }
 function askDelete(p) {
@@ -72,11 +73,26 @@ async function open(p) {
   catch { return toast('This project’s photo could not be opened.'); }
   project = p; const d = DEFAULTS(), s = p.settings;
   p.settings = { ...d, ...s, grid: { ...d.grid, ...s.grid }, colour: { ...d.colour, ...s.colour }, values: { ...d.values, ...s.values } };
-  picture = new Picture(canvas); target = null; remember(p.id);
+  photo = canvas; orient(); target = null; remember(p.id);
   $('name').value = p.name; $('saved').textContent = '';
   $('home').hidden = true; $('editor').hidden = false; $('editor').classList.remove('wide');
   size(); fit(); setTab(S().tab);
 }
+// Everything else works from the turned photo, so averages, dropper and grid all follow it.
+function orient() {
+  const { mirror, flip } = S(), c = el('canvas', { width: photo.width, height: photo.height }), x = c.getContext('2d', { willReadFrequently: true });
+  x.setTransform(mirror ? -1 : 1, 0, 0, flip ? -1 : 1, mirror ? c.width : 0, flip ? c.height : 0); x.drawImage(photo, 0, 0);
+  picture = new Picture(c);
+  $('mirror').setAttribute('aria-pressed', mirror); $('flip').setAttribute('aria-pressed', flip);
+}
+function turn(key) { // the dropper and the zoomed-in area stay on the same part of the picture
+  edit(s => {
+    s[key] = !s[key]; const d = s.dropper;
+    if (key === 'mirror') { v.x = W - v.x - picture.w * v.k; if (d) d.x = 1 - d.x; } else { v.y = H - v.y - picture.h * v.k; if (d) d.y = 1 - d.y; }
+    orient(); shown = picture.render(s, s.look);
+  });
+}
+$('mirror').onclick = () => turn('mirror'); $('flip').onclick = () => turn('flip');
 $('back').onclick = showHome;
 $('name').oninput = () => { project.name = $('name').value.trim() || 'Untitled'; changed(); };
 $('name').onkeydown = e => { if (e.key === 'Enter') $('name').blur(); };

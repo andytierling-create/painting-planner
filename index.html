@@ -73,11 +73,12 @@
       <div id="bands"></div>
     </div>
     <div class="tab" data-tab="crop">
-      <p>Shape</p>
-      <div id="crop-shapes"></div>
-      <div class="row"><span>My canvas</span>
+      <div class="row"><span>Keep the shape of</span>
+        <div class="seg" id="crop-shape"><button data-v="photo">Photo</button><button data-v="canvas">My canvas</button></div></div>
+      <div class="row" id="canvas-size"><span>Canvas size</span>
         <div class="size"><input id="canvas-w" type="number" inputmode="decimal" min="0" step="any" placeholder="Width" aria-label="Canvas width"> × <input id="canvas-h" type="number" inputmode="decimal" min="0" step="any" placeholder="Height" aria-label="Canvas height"></div></div>
-      <div class="row"><button id="crop-swap" class="quiet">Swap width and height</button><button id="crop-all" class="quiet">Use whole photo</button></div>
+      <p class="hint" id="crop-hint"></p>
+      <div class="row"><button id="crop-all" class="quiet">Use whole photo</button><button id="crop-swap" class="quiet">Swap width and height</button></div>
     </div>
     <div class="tab" data-tab="mix">
       <div id="recipe" aria-live="polite"></div>

@@ -1,5 +1,5 @@
 // Lets the app open without a connection. Online, the newest files are used; after 3 seconds it falls back to the saved copy.
-const CACHE = 'planner-4', READER = 'planner-reader-1'; // the name reader is large and never changes, so it is kept apart
+const CACHE = 'planner-5', READER = 'planner-reader-1'; // the name reader is large and never changes, so it is kept apart
 const FILES = ['./', 'style.css', 'app.js', 'mix.js', 'image.js', 'store.js', 'ui.js', 'swatch.js', 'paints.js', 'crop.js', 'spectral.js', 'font.woff2', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('planner-') && k !== CACHE && k !== READER).map(k => caches.delete(k)))).then(() => self.clients.claim())));

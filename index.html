@@ -77,17 +77,34 @@
 
 <dialog id="paints" aria-labelledby="paints-title">
   <header><h2 id="paints-title">My paints</h2><button id="paints-done">Done</button></header>
-  <p class="hint">Tick the paints you own. Recipes only use these. Colours are typical for each paint, and brands vary.</p>
+  <button id="scan-start" class="big">Add from a photo of painted squares</button>
+  <p class="hint">Paint one square or a whole page on white paper, leave a gap between them, and write each name underneath.</p>
+  <button id="add-start" class="quiet">Add a paint by hand</button>
+  <p class="hint">Tick the paints you own. Recipes only use these.</p>
   <div id="paint-list"></div>
-  <form id="paint-add">
-    <h3>Add a paint that isn’t listed</h3>
-    <label>Name <input id="add-name" required maxlength="40" autocomplete="off"></label>
-    <label>Colour from the tube <input id="add-colour" type="color" value="#a03050"></label>
-    <label>Strength in mixes
-      <select id="add-strength"><option value="0.4">Weak</option><option value="1" selected>Normal</option><option value="2.5">Strong, a little goes far</option></select></label>
-    <button>Add paint</button>
+</dialog>
+
+<dialog id="scan" aria-labelledby="scan-title">
+  <header><button id="scan-cancel" class="quiet">Cancel</button><h2 id="scan-title"></h2><button id="scan-save"></button></header>
+  <canvas id="scan-photo"></canvas>
+  <p class="hint" id="scan-hint"></p>
+  <label class="switch"><input type="checkbox" id="scan-paper" checked><i></i>Painted on white paper</label>
+  <p class="hint" id="scan-status" role="status"></p>
+  <div id="scan-rows"></div>
+</dialog>
+
+<dialog id="edit" aria-labelledby="edit-title">
+  <form id="edit-form">
+    <h2 id="edit-title"></h2>
+    <label>Name <input id="edit-name" required maxlength="40" autocomplete="off" list="paint-names"></label>
+    <label>Colour from the tube <input id="edit-colour" type="color"></label>
+    <button type="button" id="edit-photo" class="plain">Take the colour from a photo</button>
+    <label id="edit-strength-row">Strength in mixes
+      <select id="edit-strength"><option value="0.4">Weak</option><option value="1">Normal</option><option value="2.5">Strong, a little goes far</option></select></label>
+    <div class="row"><button type="button" id="edit-cancel" class="quiet">Cancel</button><button type="button" id="edit-remove" class="quiet"></button><button>Save paint</button></div>
   </form>
 </dialog>
+<datalist id="paint-names"></datalist>
 
 <dialog id="confirm">
   <p id="confirm-text"></p>
@@ -96,11 +113,15 @@
 
 <div id="toast" role="alert" hidden></div>
 <input id="file" type="file" accept="image/*" hidden>
+<input id="swatch-file" type="file" accept="image/*" hidden>
 
+<script src="ui.js"></script>
 <script src="spectral.js"></script>
 <script src="mix.js"></script>
+<script src="swatch.js"></script>
 <script src="image.js"></script>
 <script src="store.js"></script>
+<script src="paints.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

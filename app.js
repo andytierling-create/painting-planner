@@ -1,13 +1,5 @@
 {
-const $ = id => document.getElementById(id);
-const el = (tag, props = {}, ...kids) => {
-  const e = Object.assign(document.createElement(tag), props);
-  if (props.style) e.style.cssText = props.style;
-  if (props.label) e.setAttribute('aria-label', props.label);
-  e.append(...kids); return e;
-};
-const rgbCss = c => `rgb(${c.map(Math.round).join()})`;
-const MAX_SIDE = 1800, LINE_COLOURS = [['White', '#ffffff'], ['Black', '#000000'], ['Red', '#e3262b'], ['Yellow', '#ffe100'], ['Blue', '#1f4fe0']];
+const LINE_COLOURS = [['White', '#ffffff'], ['Black', '#000000'], ['Red', '#e3262b'], ['Yellow', '#ffe100'], ['Blue', '#1f4fe0']];
 const DEFAULTS = () => ({
   tab: 'grid', look: 'colour',
   grid: { on: true, numbers: false, fill: 'photo', square: true, long: 12, cols: 9, rows: 12, colour: '#ffffff', weight: 1 },
@@ -16,13 +8,10 @@ const DEFAULTS = () => ({
   dropper: null, kept: [],
 });
 
-let project = null, picture = null, shown = null, paints = { owned: Mix.STARTER.slice(), custom: [] };
+let project = null, picture = null, shown = null;
 let target = null; // colour being mixed when it was picked from a swatch, not from under the dropper
 const S = () => project.settings;
-const myPaints = () => [...Mix.LIBRARY, ...paints.custom].filter(p => paints.owned.includes(p.id));
 
-let toastTimer;
-function toast(text) { $('toast').textContent = text; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 5000); }
 
 /* ---------- Saving ---------- */
 let saveTimer = null;
@@ -60,18 +49,6 @@ function askDelete(p) {
 $('confirm-no').onclick = () => $('confirm').close();
 
 const toBlob = (c, q) => new Promise(r => c.toBlob(r, 'image/jpeg', q));
-async function decode(blob) {
-  const url = URL.createObjectURL(blob), img = new Image();
-  try {
-    img.src = url; await img.decode();
-    const k = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
-    const c = el('canvas', { width: Math.max(1, Math.round(img.naturalWidth * k)), height: Math.max(1, Math.round(img.naturalHeight * k)) });
-    const ctx = c.getContext('2d', { willReadFrequently: true });
-    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
-    ctx.imageSmoothingQuality = 'high'; ctx.drawImage(img, 0, 0, c.width, c.height);
-    return c;
-  } finally { URL.revokeObjectURL(url); }
-}
 $('file').onchange = async () => {
   const file = $('file').files[0]; $('file').value = '';
   if (!file) return;
@@ -208,11 +185,11 @@ function verdict(r, want) {
 const parts = n => n === 1 ? '1 part' : n + ' parts';
 let lastMix = { key: '' }, alternative = 0;
 function recipe() {
-  const want = currentColour(), host = $('recipe'), mine = myPaints();
+  const want = currentColour(), host = $('recipe'), mine = Paints.mine();
   if (!want) return;
   const manage = el('button', { className: 'quiet', textContent: 'My paints', onclick: openPaints });
   if (!mine.length) return host.replaceChildren(el('p', { textContent: 'Add the paints you own to see how to mix this colour.' }), manage);
-  const key = want.join() + '|' + mine.map(p => p.id + p.hex + p.strength).join();
+  const key = want.join() + '|' + mine.map(p => p.id + p.hex + p.tint + p.strength).join();
   if (key !== lastMix.key) { lastMix = { key, list: Mix.solve(want, mine) }; alternative = 0; }
   const list = lastMix.list, r = list[alternative], total = r.items.reduce((s, i) => s + i.parts, 0);
   const text = c => Mix.rgbLab(c)[0] > 0.62 ? '#000' : '#fff', hex = Mix.rgbHex(want), kept = S().kept.includes(hex);
@@ -239,26 +216,9 @@ function recipe() {
 }
 
 /* ---------- Paints ---------- */
-const savePaints = () => { Store.set('paints', paints).catch(() => toast('Your paints could not be saved.')); if (project) update(); };
-function openPaints() { listPaints(); $('paints').showModal(); $('paints').scrollTop = 0; }
-function listPaints() {
-  const row = p => el('label', { className: 'paint' },
-    el('input', { type: 'checkbox', checked: paints.owned.includes(p.id), onchange: e => {
-      paints.owned = e.target.checked ? [...paints.owned, p.id] : paints.owned.filter(i => i !== p.id); title(); savePaints(); } }),
-    el('span', { className: 'dab', style: `background:${p.hex}` }),
-    el('span', {}, p.name, el('small', { textContent: p.pigment || 'Added by you' })),
-    ...(p.pigment ? [] : [el('button', { className: 'quiet', textContent: 'Remove', label: 'Remove ' + p.name, onclick: e => {
-      e.preventDefault(); paints.custom = paints.custom.filter(c => c !== p); paints.owned = paints.owned.filter(i => i !== p.id); savePaints(); listPaints(); } })]));
-  const title = () => { $('paints-title').textContent = `My paints (${myPaints().length})`; };
-  title(); $('paint-list').replaceChildren(...[...paints.custom, ...Mix.LIBRARY].map(row));
-}
+const openPaints = () => Paints.open();
 $('home-paints').onclick = openPaints;
-$('paints-done').onclick = () => $('paints').close();
-$('paint-add').onsubmit = e => {
-  e.preventDefault(); const name = $('add-name').value.trim(); if (!name) return;
-  const p = { id: 'own-' + Date.now().toString(36), name, hex: $('add-colour').value, strength: +$('add-strength').value };
-  paints.custom.unshift(p); paints.owned.push(p.id); $('paint-add').reset(); savePaints(); listPaints(); $('paints').scrollTop = 0;
-};
+Paints.onchange = () => { if (project) update(); };
 
 /* ---------- View: zoom, pan, grid, dropper ---------- */
 const view = $('view'), ctx = view.getContext('2d');
@@ -393,7 +353,7 @@ $('zoom-in').onclick = () => zoom(1.6); $('zoom-out').onclick = () => zoom(1 / 1
 
 /* ---------- Start ---------- */
 (async () => {
-  try { const p = await Store.get('paints'); if (p) paints = p; } catch {}
+  await Paints.load();
   $('storage-note').hidden = await Store.persists();
   const id = remembered(), last = id && (await Store.list().catch(() => [])).find(p => p.id === id);
   await showHome(); if (last) await open(last);

@@ -7,6 +7,10 @@ There is no build step: the files here are the site, served by GitHub Pages from
 - `app.js`: screens, controls, zoom and drawing
 - `image.js`: grid averages, colour and value simplifying
 - `mix.js`: paint list and mixing recipes (Kubelka-Munk)
+- `paints.js`: your paints, adding them from a photo, editing
+- `swatch.js`: finds painted squares, corrects their colour against the paper, reads the names
+- `ocr/`: [Tesseract.js](https://github.com/naptha/tesseract.js) handwriting reader (Apache 2.0), loaded only when needed
+- `ui.js`: small shared helpers
 - `store.js`: saving on the device
 - `sw.js`: opening without a connection. Add new files to its list and raise the cache number.
 

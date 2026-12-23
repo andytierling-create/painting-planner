@@ -102,15 +102,30 @@ dialog::backdrop{background:rgb(0 0 0/.5)}
 #paints{padding-top:0}
 #paints header{position:sticky;top:0;background:var(--panel);display:flex;justify-content:space-between;align-items:center;padding:12px 0 8px;z-index:1}
 h2{font-size:24px}h3{font-size:17px;margin-top:18px}
-.paint{display:flex;align-items:center;gap:12px;min-height:52px;border-bottom:1px solid var(--line);cursor:pointer}
+.big{width:100%;min-height:52px}
+#paints .hint{margin:8px 0}
+.paint{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+.paint label{flex:1;display:flex;align-items:center;gap:12px;min-height:54px;cursor:pointer}
 .paint input{width:24px;height:24px;accent-color:var(--accent);flex:none;margin:0 4px}
-.paint span:last-of-type{flex:1;line-height:1.2}
+.paint label span:last-of-type{flex:1;line-height:1.2}
 .paint small{color:var(--soft);display:block;font-size:14px}
 .paint .dab{width:36px;height:34px}
-#paint-add{display:grid;gap:12px}
-#paint-add label{display:grid;gap:4px}
-#paint-add input,#paint-add select{height:44px;border:1px solid var(--soft);border-radius:10px;background:var(--raise);padding:0 10px;width:100%}
-#paint-add input[type=color]{padding:4px}
+#edit-form{display:grid;gap:12px}
+#edit label{display:grid;gap:4px}
+#edit input,#edit select,.found input{height:44px;border:1px solid var(--soft);border-radius:10px;background:var(--raise);padding:0 10px;width:100%}
+#edit input[type=color]{padding:4px}
+.plain{background:var(--line);color:var(--ink)}
+#scan{width:min(640px,100vw);max-width:none;height:100dvh;max-height:none;border-radius:0;padding:0 16px calc(16px + env(safe-area-inset-bottom))}
+#scan header{position:sticky;top:0;z-index:1;background:var(--panel);display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 0 8px}
+#scan h2{font-size:18px}
+#scan button:disabled{opacity:.5}
+#scan-photo{display:block;max-width:100%;max-height:42dvh;margin:0 auto 8px;touch-action:manipulation;cursor:crosshair}
+.found{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:start;padding:12px 0;border-top:1px solid var(--line);scroll-margin:70px}
+.found .sq{height:56px;border-radius:8px;border:1px solid var(--line);padding:4px 7px;font-weight:700;font-size:14px}
+.found canvas{display:block;max-width:100%;max-height:44px;border-radius:6px;margin-bottom:6px}
+.found small{display:block;color:var(--soft);font-size:14px;padding-top:3px}
+.found small.warn{color:var(--bad)}
+.one{height:90px;border-radius:12px;border:1px solid var(--line);margin-top:8px}
 #confirm p{font-size:18px;padding-bottom:12px}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));margin:auto;max-width:440px;background:var(--ink);color:var(--panel);padding:12px 16px;border-radius:12px;z-index:9}
 

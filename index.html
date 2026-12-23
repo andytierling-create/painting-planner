@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Painting planner</title>
+<meta name="claude:search" content="A tool for planning a painting from a photo. Overlay a grid of up to 60 by 60 squares, average each square's colour, reduce the number of colours, study values in greyscale, and get paint mixing recipes from the paints you own with an eye dropper. Neutral grey workspace with paint dabs. Also: painting reference app, grid drawing tool, colour mixing helper.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f4f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#242423" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Planner">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-512.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<main id="home">
+  <header>
+    <h1>Painting planner</h1>
+    <button id="home-paints" class="quiet">My paints</button>
+  </header>
+  <p id="storage-note" class="note" hidden>This browser is not letting the app save, so projects will be lost when you close it.</p>
+  <div id="projects"></div>
+</main>
+
+<section id="editor" hidden>
+  <header>
+    <button id="back" class="quiet">Projects</button>
+    <input id="name" aria-label="Project name" maxlength="80" autocomplete="off" enterkeyhint="done">
+    <span id="saved" role="status"></span>
+  </header>
+  <div id="stage">
+    <canvas id="view" tabindex="0" aria-label="Your photo. Pinch to zoom, drag to move."></canvas>
+    <div id="zoom">
+      <button id="zoom-in" aria-label="Zoom in">+</button>
+      <button id="zoom-out" aria-label="Zoom out">−</button>
+      <button id="zoom-fit">Fit</button>
+    </div>
+  </div>
+  <div id="panel">
+    <div class="tab" data-tab="grid">
+      <div class="row">
+        <label class="switch"><input type="checkbox" id="grid-on"><i></i>Show grid</label>
+        <label class="switch"><input type="checkbox" id="grid-numbers"><i></i>Number the squares</label>
+      </div>
+      <div class="row"><span>Fill squares with</span>
+        <div class="seg" id="grid-fill"><button data-v="photo">Photo</button><button data-v="average">Average colour</button></div></div>
+      <div class="row"><span id="grid-size"></span>
+        <div class="seg" id="grid-square"><button data-v="true">Squares</button><button data-v="false">Any shape</button></div></div>
+      <div id="grid-sliders"></div>
+      <div class="row"><span>Lines</span>
+        <div class="dots" id="grid-colour"></div>
+        <div class="seg" id="grid-weight"><button data-v="1">Thin</button><button data-v="2">Medium</button><button data-v="3.5">Thick</button></div></div>
+    </div>
+    <div class="tab" data-tab="colour">
+      <div class="row"><label class="switch"><input type="checkbox" id="simplify-on"><i></i>Simplify colours</label></div>
+      <div id="simplify-slider"></div>
+      <p class="hint" id="swatch-hint"></p>
+      <div id="swatches"></div>
+    </div>
+    <div class="tab" data-tab="values">
+      <div class="row"><label class="switch"><input type="checkbox" id="values-on"><i></i>Simplify values</label></div>
+      <div id="values-slider"></div>
+      <p class="hint" id="isolate-hint"></p>
+      <div id="bands"></div>
+    </div>
+    <div class="tab" data-tab="mix">
+      <div id="recipe" aria-live="polite"></div>
+    </div>
+  </div>
+  <nav id="tabs">
+    <button data-tab="grid">Grid</button><button data-tab="colour">Colour</button><button data-tab="values">Values</button><button data-tab="mix">Mix</button>
+  </nav>
+</section>
+
+<dialog id="paints" aria-labelledby="paints-title">
+  <header><h2 id="paints-title">My paints</h2><button id="paints-done">Done</button></header>
+  <p class="hint">Tick the paints you own. Recipes only use these. Colours are typical for each paint, and brands vary.</p>
+  <div id="paint-list"></div>
+  <form id="paint-add">
+    <h3>Add a paint that isn’t listed</h3>
+    <label>Name <input id="add-name" required maxlength="40" autocomplete="off"></label>
+    <label>Colour from the tube <input id="add-colour" type="color" value="#a03050"></label>
+    <label>Strength in mixes
+      <select id="add-strength"><option value="0.4">Weak</option><option value="1" selected>Normal</option><option value="2.5">Strong, a little goes far</option></select></label>
+    <button>Add paint</button>
+  </form>
+</dialog>
+
+<dialog id="confirm">
+  <p id="confirm-text"></p>
+  <div class="row"><button id="confirm-no" class="quiet">Keep it</button><button id="confirm-yes" class="danger">Delete project</button></div>
+</dialog>
+
+<div id="toast" role="alert" hidden></div>
+<input id="file" type="file" accept="image/*" hidden>
+
+<script src="spectral.js"></script>
+<script src="mix.js"></script>
+<script src="image.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

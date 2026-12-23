@@ -1,7 +1,9 @@
 {
+const PHOTO_SIDE = 2600, WORK_SIDE = 1800; // kept larger than it is worked on, so a crop stays sharp
 const LINE_COLOURS = [['White', '#ffffff'], ['Black', '#000000'], ['Red', '#e3262b'], ['Yellow', '#ffe100'], ['Blue', '#1f4fe0']];
 const DEFAULTS = () => ({
   tab: 'grid', look: 'colour', mirror: false, flip: false,
+  crop: null, shape: null, // crop: part of the photo to use, as fractions of the photo before turning
   grid: { on: true, numbers: false, fill: 'photo', square: true, long: 12, cols: 9, rows: 12, colour: '#ffffff', weight: 1 },
   colour: { on: false, n: 8 },
   values: { on: true, n: 5, isolate: null },
@@ -31,7 +33,7 @@ const remembered = () => { try { return localStorage.getItem('open-project'); } 
 
 /* ---------- Home ---------- */
 async function showHome() {
-  await flush();
+  Crop.close(); await flush();
   project = picture = shown = photo = null; remember(null);
   $('editor').hidden = true; $('home').hidden = false;
   const list = (await Store.list()).sort((a, b) => b.updated - a.updated);
@@ -39,7 +41,7 @@ async function showHome() {
   $('projects').replaceChildren(
     el('button', { id: 'new', textContent: list.length ? 'New project from a photo' : 'Choose a photo to start planning', onclick: () => $('file').click() }),
     ...list.map(p => el('div', { className: 'project' },
-      el('button', { className: 'open', label: 'Open ' + p.name, onclick: () => open(p) }, el('img', { src: p.thumb, alt: '', style: `transform:scale(${p.settings.mirror ? -1 : 1},${p.settings.flip ? -1 : 1})` })),
+      el('button', { className: 'open', label: 'Open ' + p.name, onclick: () => open(p) }, el('img', { src: p.thumb, alt: '' })),
       el('div', {}, el('b', { textContent: p.name }), el('button', { className: 'quiet del', textContent: 'Delete', label: 'Delete ' + p.name, onclick: () => askDelete(p) })))));
 }
 function askDelete(p) {
@@ -50,16 +52,19 @@ function askDelete(p) {
 $('confirm-no').onclick = () => $('confirm').close();
 
 const toBlob = (c, q) => new Promise(r => c.toBlob(r, 'image/jpeg', q));
+function thumbnail(c) {
+  const t = el('canvas', { width: 400, height: 400 }), k = Math.max(400 / c.width, 400 / c.height), x = t.getContext('2d');
+  x.imageSmoothingQuality = 'high'; x.drawImage(c, (400 - c.width * k) / 2, (400 - c.height * k) / 2, c.width * k, c.height * k);
+  return t.toDataURL('image/jpeg', 0.75);
+}
 $('file').onchange = async () => {
   const file = $('file').files[0]; $('file').value = '';
   if (!file) return;
   let canvas;
-  try { canvas = await decode(file); } catch { return toast('That file could not be opened as a photo. Try a JPEG or PNG.'); }
-  const t = el('canvas', { width: 400, height: 400 }), k = Math.max(400 / canvas.width, 400 / canvas.height);
-  t.getContext('2d').drawImage(canvas, (400 - canvas.width * k) / 2, (400 - canvas.height * k) / 2, canvas.width * k, canvas.height * k);
+  try { canvas = await decode(file, PHOTO_SIDE); } catch { return toast('That file could not be opened as a photo. Try a JPEG or PNG.'); }
   const names = (await Store.list()).map(p => p.name); let i = names.length + 1;
   while (names.includes('Painting ' + i)) i++;
-  const p = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: 'Painting ' + i, created: Date.now(), updated: Date.now(), thumb: t.toDataURL('image/jpeg', 0.75), settings: DEFAULTS() };
+  const p = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: 'Painting ' + i, created: Date.now(), updated: Date.now(), thumb: thumbnail(canvas), settings: DEFAULTS() };
   try { await Store.create(p, await (await toBlob(canvas, 0.92)).arrayBuffer()); }
   catch { return toast('There is not enough storage to save this photo. Delete an old project and try again.'); }
   navigator.storage?.persist?.().catch(() => {});
@@ -69,27 +74,51 @@ $('file').onchange = async () => {
 /* ---------- Editor ---------- */
 async function open(p) {
   let canvas;
-  try { canvas = await decode(new Blob([await Store.image(p.id)], { type: 'image/jpeg' })); }
+  try { canvas = await decode(new Blob([await Store.image(p.id)], { type: 'image/jpeg' }), PHOTO_SIDE); }
   catch { return toast('This project’s photo could not be opened.'); }
   project = p; const d = DEFAULTS(), s = p.settings;
   p.settings = { ...d, ...s, grid: { ...d.grid, ...s.grid }, colour: { ...d.colour, ...s.colour }, values: { ...d.values, ...s.values } };
   photo = canvas; orient(); target = null; remember(p.id);
   $('name').value = p.name; $('saved').textContent = '';
-  $('home').hidden = true; $('editor').hidden = false; $('editor').classList.remove('wide');
+  $('home').hidden = true; $('editor').hidden = false; $('editor').classList.remove('wide'); Crop.close();
   size(); fit(); setTab(S().tab);
 }
+// The photo, or part of it, mirrored and flipped as set, at working size.
+function turned(part) {
+  const { mirror, flip } = S(), r = part || { x: 0, y: 0, w: 1, h: 1 }, w = r.w * photo.width, h = r.h * photo.height, k = Math.min(1, WORK_SIDE / Math.max(w, h));
+  const c = el('canvas', { width: Math.max(1, Math.round(w * k)), height: Math.max(1, Math.round(h * k)) }), x = c.getContext('2d', { willReadFrequently: true });
+  x.imageSmoothingQuality = 'high'; x.setTransform(mirror ? -1 : 1, 0, 0, flip ? -1 : 1, mirror ? c.width : 0, flip ? c.height : 0);
+  x.drawImage(photo, r.x * photo.width, r.y * photo.height, w, h, 0, 0, c.width, c.height);
+  return c;
+}
+// Between a crop on the original photo and the same crop on the turned one. It works both ways.
+const turnRect = r => ({ ...r, x: S().mirror ? 1 - r.x - r.w : r.x, y: S().flip ? 1 - r.y - r.h : r.y });
+$('crop').onclick = () => {
+  $('editor').classList.remove('wide');
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === 'crop')); $('panel').scrollTop = 0;
+  const whole = { x: 0, y: 0, w: 1, h: 1 }, before = S().crop ? turnRect(S().crop) : whole;
+  Crop.open(turned(null), before, S().shape, (rect, shape) => {
+    if (rect) edit(s => {
+      const d = s.dropper; // keep the dropper on the same part of the photo, if it is still there
+      if (d) { const x = (before.x + d.x * before.w - rect.x) / rect.w, y = (before.y + d.y * before.h - rect.y) / rect.h; s.dropper = x >= 0 && y >= 0 && x <= 1 && y <= 1 ? { x, y } : null; }
+      s.crop = rect.w > 0.999 && rect.h > 0.999 ? null : turnRect(rect); s.shape = shape;
+      orient(); project.thumb = thumbnail(picture.source); fit();
+    });
+    setTab(S().tab);
+  });
+};
 // Everything else works from the turned photo, so averages, dropper and grid all follow it.
 function orient() {
-  const { mirror, flip } = S(), c = el('canvas', { width: photo.width, height: photo.height }), x = c.getContext('2d', { willReadFrequently: true });
-  x.setTransform(mirror ? -1 : 1, 0, 0, flip ? -1 : 1, mirror ? c.width : 0, flip ? c.height : 0); x.drawImage(photo, 0, 0);
-  picture = new Picture(c);
+  const { mirror, flip, crop } = S();
+  picture = new Picture(turned(crop));
+  $('crop').setAttribute('aria-pressed', !!crop);
   $('mirror').setAttribute('aria-pressed', mirror); $('flip').setAttribute('aria-pressed', flip);
 }
 function turn(key) { // the dropper and the zoomed-in area stay on the same part of the picture
   edit(s => {
     s[key] = !s[key]; const d = s.dropper;
     if (key === 'mirror') { v.x = W - v.x - picture.w * v.k; if (d) d.x = 1 - d.x; } else { v.y = H - v.y - picture.h * v.k; if (d) d.y = 1 - d.y; }
-    orient(); shown = picture.render(s, s.look);
+    orient(); project.thumb = thumbnail(picture.source); shown = picture.render(s, s.look);
   });
 }
 $('mirror').onclick = () => turn('mirror'); $('flip').onclick = () => turn('flip');

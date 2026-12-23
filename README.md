@@ -11,6 +11,7 @@ There is no build step: the files here are the site, served by GitHub Pages from
 - `swatch.js`: finds painted squares, corrects their colour against the paper, reads the names
 - `ocr/`: [Tesseract.js](https://github.com/naptha/tesseract.js) handwriting reader (Apache 2.0), loaded only when needed
 - `ui.js`: small shared helpers
+- `crop.js`: choosing which part of the photo to use
 - `store.js`: saving on the device
 - `sw.js`: opening without a connection. Add new files to its list and raise the cache number.
 

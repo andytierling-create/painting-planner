@@ -43,6 +43,15 @@ h1{font-size:30px;line-height:1.05;letter-spacing:-.02em}
 #stage{position:relative;background:var(--ground);overflow:hidden}
 #view{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;outline-offset:-3px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #zoom{position:absolute;right:10px;bottom:10px;display:grid;gap:6px}
+#crop-view{position:absolute;inset:0;width:100%;height:100%;background:var(--ground);touch-action:none;outline-offset:-3px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#crop-bar{display:none;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:4px 16px calc(4px + env(safe-area-inset-bottom))}
+.cropping #crop-bar{display:flex}
+.cropping #tabs,.cropping #turn,.cropping #zoom{display:none}
+#crop-shapes{display:flex;flex-wrap:wrap;gap:6px}
+#crop-shapes button{background:var(--line);color:var(--ink);font-weight:500;padding:0 14px}
+#crop-shapes button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);font-weight:600}
+.size{display:flex;align-items:center;gap:8px}
+.size input{width:88px;height:44px;border:1px solid var(--soft);border-radius:10px;background:var(--raise);padding:0 10px}
 #turn{position:absolute;left:10px;bottom:10px;display:flex;gap:6px}
 #zoom button,#turn button{background:rgb(28 28 27/.72);color:#fff;font-weight:500}
 #turn button{padding:0 13px;font-size:15px}
@@ -137,7 +146,7 @@ h2{font-size:24px}h3{font-size:17px;margin-top:18px}
   #editor{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr) 370px;grid-template-areas:"h h" "s t" "s p"}
   #editor.wide{grid-template-columns:minmax(0,1fr) 370px;grid-template-rows:auto auto minmax(0,1fr)}
   #editor.wide #panel{visibility:visible;padding:10px 16px 14px}
-  #editor>header{grid-area:h}#stage{grid-area:s}#panel{grid-area:p}#tabs{grid-area:t;border:0;border-bottom:1px solid var(--line);padding:0}
+  #editor>header{grid-area:h}#stage{grid-area:s}#panel{grid-area:p}#crop-bar{grid-area:t;border:0;border-bottom:1px solid var(--line)}#tabs{grid-area:t;border:0;border-bottom:1px solid var(--line);padding:0}
 }
 @media (max-width:370px){.seg button{padding:0 9px}#panel{padding-inline:12px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}

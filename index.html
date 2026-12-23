@@ -33,7 +33,9 @@
   </header>
   <div id="stage">
     <canvas id="view" tabindex="0" aria-label="Your photo. Pinch to zoom, drag to move."></canvas>
+    <canvas id="crop-view" tabindex="0" aria-label="Drag the corners or sides to crop. Drag inside to move the crop." hidden></canvas>
     <div id="turn">
+      <button id="crop">Crop</button>
       <button id="mirror" aria-label="Mirror, swap left and right">Mirror</button>
       <button id="flip" aria-label="Flip upside down">Flip</button>
     </div>
@@ -70,6 +72,13 @@
       <p class="hint" id="isolate-hint"></p>
       <div id="bands"></div>
     </div>
+    <div class="tab" data-tab="crop">
+      <p>Shape</p>
+      <div id="crop-shapes"></div>
+      <div class="row"><span>My canvas</span>
+        <div class="size"><input id="canvas-w" type="number" inputmode="decimal" min="0" step="any" placeholder="Width" aria-label="Canvas width"> × <input id="canvas-h" type="number" inputmode="decimal" min="0" step="any" placeholder="Height" aria-label="Canvas height"></div></div>
+      <div class="row"><button id="crop-swap" class="quiet">Swap width and height</button><button id="crop-all" class="quiet">Use whole photo</button></div>
+    </div>
     <div class="tab" data-tab="mix">
       <div id="recipe" aria-live="polite"></div>
     </div>
@@ -77,6 +86,7 @@
   <nav id="tabs">
     <button data-tab="grid">Grid</button><button data-tab="colour">Colour</button><button data-tab="values">Values</button><button data-tab="mix">Mix</button>
   </nav>
+  <div id="crop-bar"><button id="crop-cancel" class="quiet">Cancel</button><button id="crop-done">Crop photo</button></div>
 </section>
 
 <dialog id="paints" aria-labelledby="paints-title">
@@ -126,6 +136,7 @@
 <script src="image.js"></script>
 <script src="store.js"></script>
 <script src="paints.js"></script>
+<script src="crop.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

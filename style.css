@@ -22,6 +22,8 @@ h1,h2,h3,p{margin:0}
 h1{font-size:30px;line-height:1.05;letter-spacing:-.02em}
 #projects{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px;padding:0 16px 32px}
 #new{aspect-ratio:1;height:auto;border-radius:12px;font-size:18px;padding:16px;display:flex;align-items:flex-end;text-align:left;line-height:1.15}
+#restyle{aspect-ratio:1;height:auto;border-radius:12px;font-size:18px;padding:16px;display:flex;align-items:flex-end;text-align:left;line-height:1.15;background:#0b7f86;color:#fff}
+#projects.empty #restyle{aspect-ratio:auto;min-height:72px;align-items:center}
 #projects.empty{grid-template-columns:minmax(0,440px)}
 #projects.empty #new{aspect-ratio:4/3;font-size:28px}
 .project{position:relative}
@@ -121,6 +123,15 @@ h2{font-size:24px}h3{font-size:17px;margin-top:18px}
 .paint label span:last-of-type{flex:1;line-height:1.2}
 .paint small{color:var(--soft);display:block;font-size:14px}
 .paint .dab{width:36px;height:34px}
+#style{padding-top:0;width:min(760px,calc(100vw - 24px))}
+#style header{position:sticky;top:0;background:var(--panel);display:flex;justify-content:space-between;align-items:center;padding:12px 0 8px;z-index:1}
+#style-stage{position:relative;background:var(--ground);border-radius:12px;overflow:hidden;display:grid;place-items:center}
+#style-view{display:block;max-width:100%;max-height:56vh}
+#style-stage.busy #style-view{opacity:.55}
+#style-progress{position:absolute;left:12%;bottom:16px;width:76%;accent-color:var(--accent)}
+#style-stage:not(.busy) #style-progress{visibility:hidden}
+#style .hint{margin:8px 0}
+#style-save:disabled{opacity:.45}
 #edit-form{display:grid;gap:12px}
 #edit label{display:grid;gap:4px}
 #edit input,#edit select,.found input{height:44px;border:1px solid var(--soft);border-radius:10px;background:var(--raise);padding:0 10px;width:100%}

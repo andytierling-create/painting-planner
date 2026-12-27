@@ -14,6 +14,8 @@ There is no build step: the files here are the site, served by GitHub Pages from
 - `ocr/`: [Tesseract.js](https://github.com/naptha/tesseract.js) handwriting reader (Apache 2.0), loaded only when needed
 - `ui.js`: small shared helpers
 - `crop.js`: choosing which part of the photo to use
+- `restyle.js`: the "Turn a photo into my style" screen, and saving the picture
+- `style.js`: the painting effect itself, run in a worker. Its colour numbers were measured from the owner's paintings, which are not in this repository.
 - `store.js`: saving on the device
 - `sw.js`: opening without a connection. Add new files to its list and raise the cache number.
 

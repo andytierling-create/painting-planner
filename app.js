@@ -40,6 +40,7 @@ async function showHome() {
   $('projects').className = list.length ? '' : 'empty';
   $('projects').replaceChildren(
     el('button', { id: 'new', textContent: list.length ? 'New project from a photo' : 'Choose a photo to start planning', onclick: () => $('file').click() }),
+    el('button', { id: 'restyle', textContent: 'Turn a photo into my style', onclick: () => $('style-file').click() }),
     ...list.map(p => el('div', { className: 'project' },
       el('button', { className: 'open', label: 'Open ' + p.name, onclick: () => open(p) }, el('img', { src: p.thumb, alt: '' })),
       el('div', {}, el('b', { textContent: p.name }), el('button', { className: 'quiet del', textContent: 'Delete', label: 'Delete ' + p.name, onclick: () => askDelete(p) })))));

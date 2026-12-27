@@ -38,7 +38,7 @@ const Picture = (() => {
     for (let pick = first; cs.length < k;) {
       const p = points[pick]; cs.push([p.L, p.a, p.b]);
       let total = 0;
-      for (let i = 0; i < n; i++) { d[i] = Math.min(d[i], gap(points[i], cs.at(-1))); total += d[i] * points[i].w; }
+      for (let i = 0; i < n; i++) { d[i] = Math.min(d[i], gap(points[i], cs[cs.length - 1])); total += d[i] * points[i].w; }
       if (!total) break;
       let r = rnd() * total; pick = 0;
       while (pick < n - 1 && (r -= d[pick] * points[pick].w) > 0) pick++;

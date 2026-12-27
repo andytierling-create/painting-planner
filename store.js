@@ -21,11 +21,11 @@ const Store = (() => {
   return {
     persists,
     list: async () => (await ready) ? run(['projects'], 'readonly', t => t.objectStore('projects').getAll()) : [...mem.projects.values()],
-    save: async p => (await ready) ? run(['projects'], 'readwrite', t => t.objectStore('projects').put(p)) : mem.projects.set(p.id, structuredClone(p)),
+    save: async p => (await ready) ? run(['projects'], 'readwrite', t => t.objectStore('projects').put(p)) : mem.projects.set(p.id, JSON.parse(JSON.stringify(p))),
     // The project and its photo are written together, so one can never exist without the other.
     create: async (p, image) => {
       if (await ready) return run(['projects', 'images'], 'readwrite', t => { t.objectStore('images').put(image, p.id); return t.objectStore('projects').put(p); });
-      mem.projects.set(p.id, structuredClone(p)); mem.images.set(p.id, image);
+      mem.projects.set(p.id, JSON.parse(JSON.stringify(p))); mem.images.set(p.id, image);
     },
     remove: async id => {
       if (await ready) return run(['projects', 'images'], 'readwrite', t => { t.objectStore('images').delete(id); return t.objectStore('projects').delete(id); });

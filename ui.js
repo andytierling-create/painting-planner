@@ -7,9 +7,15 @@ const el = (tag, props = {}, ...kids) => {
   e.append(...kids); return e;
 };
 const rgbCss = c => `rgb(${c.map(Math.round).join()})`;
+// iPadOS 15.0 to 15.3 has no dialogs of its own, so give ours the same few methods.
+document.querySelectorAll('dialog').forEach(d => {
+  if (d.showModal) return;
+  d.classList.add('plain-dialog');
+  d.showModal = () => d.setAttribute('open', ''); d.close = () => d.removeAttribute('open');
+});
 let toastTimer;
 function toast(text) {
-  const t = $('toast'), open = [...document.querySelectorAll('dialog[open]')].at(-1);
+  const t = $('toast'), open = [...document.querySelectorAll('dialog[open]')].pop();
   (open || document.body).append(t); // an open dialog covers everything outside it
   t.textContent = text; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 5000);
 }

@@ -2,6 +2,8 @@
 
 A web app for planning paintings from your own photos. It runs in the browser and can be added to an iPhone Home Screen.
 
+It supports iPadOS and iOS 15 and later, so check new CSS and JavaScript features against that.
+
 There is no build step: the files here are the site, served by GitHub Pages from `main`. Photos, projects and paints are stored only on the device that uses the app.
 
 - `app.js`: screens, controls, zoom and drawing

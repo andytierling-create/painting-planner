@@ -115,7 +115,7 @@ const Swatch = (() => {
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (g[y * w + x] < paper[x / 40 | 0] * 0.72) { ink[y * w + x] = 1; rows[y]++; }
     // Lines of writing are runs of inked rows. Take the heaviest, which skips a sliver of the square above.
     const runs = []; let gap = 99;
-    for (let y = 0; y < h; y++) { if (rows[y] > 1) { if (gap > h * 0.05) runs.push({ a: y, b: y, s: 0 }); const r = runs.at(-1); r.b = y; r.s += rows[y]; gap = 0; } else gap++; }
+    for (let y = 0; y < h; y++) { if (rows[y] > 1) { if (gap > h * 0.05) runs.push({ a: y, b: y, s: 0 }); const r = runs[runs.length - 1]; r.b = y; r.s += rows[y]; gap = 0; } else gap++; }
     const line = runs.filter(r => r.b - r.a > h * 0.08 && !(r.a === 0 && r.b < h * 0.15)).sort((p, q) => q.s - p.s)[0];
     if (!line) return null;
     let x0 = w, x1 = 0; for (let y = line.a; y <= line.b; y++) for (let x = 0; x < w; x++) if (ink[y * w + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; }
@@ -166,11 +166,13 @@ const Swatch = (() => {
 
   let reader = null;
   const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.append(s); });
+  // iPadOS before 16.4 needs the plainer, slower reader. This is a tiny program only newer versions accept.
+  const fast = () => WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]));
   function startReader() { // about 7 MB, fetched the first time and then kept for offline use
     return reader ||= (async () => {
       if (!self.Tesseract) await script('ocr/tesseract.min.js');
       const at = f => new URL('ocr/' + f, document.baseURI).href;
-      const w = await Tesseract.createWorker('eng', 1, { workerPath: at('worker.min.js'), corePath: at('tesseract-core-simd-lstm.wasm.js'), langPath: at('').replace(/\/$/, ''), workerBlobURL: false, cacheMethod: 'none' });
+      const w = await Tesseract.createWorker('eng', 1, { workerPath: at('worker.min.js'), corePath: at(fast() ? 'tesseract-core-simd-lstm.wasm.js' : 'tesseract-core-lstm.wasm.js'), langPath: at('').replace(/\/$/, ''), workerBlobURL: false, cacheMethod: 'none' });
       await w.setParameters({ tessedit_pageseg_mode: '7' });
       return w;
     })().catch(e => { reader = null; throw e; });

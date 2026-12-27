@@ -404,5 +404,21 @@ $('zoom-in').onclick = () => zoom(1.6); $('zoom-out').onclick = () => zoom(1 / 1
   const id = remembered(), last = id && (await Store.list().catch(() => [])).find(p => p.id === id);
   await showHome(); if (last) await open(last);
 })();
-if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === 'localhost') navigator.serviceWorker?.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  // A Home Screen app can stay open for days, so look for a new version each time it comes back, and move to it.
+  let returned = false, outdated = false, picking = false;
+  const refresh = async () => {
+    if (!outdated || !returned || document.querySelector('dialog[open]') || $('editor').classList.contains('cropping')) return; // not in the middle of something
+    await flush(); location.reload(); // an open project opens again by itself
+  };
+  document.addEventListener('click', e => { if (e.target.type === 'file') picking = true; }, true);
+  navigator.serviceWorker.addEventListener('controllerchange', () => { outdated = true; refresh(); });
+  navigator.serviceWorker.register('sw.js').then(r => {
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      if (picking) { picking = false; return; } // back from choosing a photo, which is about to open
+      returned = true; refresh(); r.update().catch(() => {});
+    });
+  }).catch(() => {});
+}
 }

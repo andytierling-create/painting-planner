@@ -49,7 +49,7 @@
     start();
   };
   for (const key of ['brush', 'colour']) [...$('style-' + key).children].forEach(b => { b.onclick = () => { if (choice[key] !== +b.dataset.v) { choice[key] = +b.dataset.v; start(); } }; });
-  $('style-another').onclick = () => $('style-file').click();
+  $('style-here').onclick = $('style-another').onclick = () => $('style-file').click();
   $('style-close').onclick = close;
   $('style').addEventListener('cancel', e => { if (e.target === $('style')) { e.preventDefault(); close(); } });
   $('style-save').onclick = async () => {

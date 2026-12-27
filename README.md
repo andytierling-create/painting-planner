@@ -17,6 +17,6 @@ There is no build step: the files here are the site, served by GitHub Pages from
 - `restyle.js`: the "Turn a photo into my style" screen, and saving the picture
 - `style.js`: the painting effect itself, run in a worker. Its colour numbers were measured from the owner's paintings, which are not in this repository.
 - `store.js`: saving on the device
-- `sw.js`: opening without a connection. Add new files to its list and raise the cache number.
+- `sw.js`: opening without a connection. Add new files to its list, and raise the cache number with every release: that is how an app left open notices the new version.
 
 Uses [spectral.js](https://github.com/rvanwijnen/spectral.js) (MIT) and the Familjen Grotesk font (OFL, see `font-license.txt`).

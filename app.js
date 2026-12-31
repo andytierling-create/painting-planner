@@ -6,7 +6,7 @@ const DEFAULTS = () => ({
   crop: null, shape: null, // crop: part of the photo to use, as fractions of the photo before turning
   grid: { on: true, numbers: false, fill: 'photo', square: true, long: 12, cols: 9, rows: 12, colour: '#ffffff', weight: 1 },
   colour: { on: false, n: 8 },
-  values: { on: true, n: 5, isolate: null },
+  values: { on: true, n: 5, isolate: null, squint: false, strength: 5 },
   dropper: null, kept: [],
 });
 
@@ -168,6 +168,7 @@ const long = slider($('grid-sliders'), 'Long side', 1, 60, s => s.grid.long, (s,
 const cols = slider($('grid-sliders'), 'Across', 1, 60, s => s.grid.cols, (s, v) => { s.grid.cols = v; });
 const rows = slider($('grid-sliders'), 'Down', 1, 60, s => s.grid.rows, (s, v) => { s.grid.rows = v; });
 const colours = slider($('simplify-slider'), 'Colours', 2, 32, s => s.colour.n, (s, v) => { s.colour.n = v; s.colour.on = true; });
+const strength = slider($('squint-slider'), 'Strength', 1, 10, s => s.values.strength, (s, v) => { s.values.strength = v; });
 const tones = slider($('values-slider'), 'Values', 2, 10, s => s.values.n, (s, v) => { s.values.n = v; s.values.on = true; s.values.isolate = null; });
 
 const check = (id, get, set) => { $(id).onchange = () => edit(s => set(s, $(id).checked)); return () => { $(id).checked = get(S()); }; };
@@ -180,6 +181,8 @@ const syncs = [
   check('grid-on', s => s.grid.on, (s, v) => { s.grid.on = v; }),
   check('grid-numbers', s => s.grid.numbers, (s, v) => { s.grid.numbers = v; }),
   check('simplify-on', s => s.colour.on, (s, v) => { s.colour.on = v; }),
+  // Squint starts as smooth greys. Simplify values can then be turned on over it.
+  check('squint-on', s => s.values.squint, (s, v) => { s.values.squint = v; s.values.isolate = null; if (v) s.values.on = false; }),
   check('values-on', s => s.values.on, (s, v) => { s.values.on = v; s.values.isolate = null; }),
   seg('grid-fill', s => s.grid.fill, (s, v) => { s.grid.fill = v; if (v === 'average') s.grid.on = true; }),
   seg('grid-square', s => s.grid.square, (s, v) => {
@@ -188,7 +191,7 @@ const syncs = [
   }),
   seg('grid-colour', s => s.grid.colour, (s, v) => { s.grid.colour = v; }),
   seg('grid-weight', s => s.grid.weight, (s, v) => { s.grid.weight = +v; }),
-  long.sync, cols.sync, rows.sync, colours.sync, tones.sync,
+  long.sync, cols.sync, rows.sync, colours.sync, strength.sync, tones.sync,
 ];
 
 function panel() {
@@ -205,6 +208,7 @@ function panel() {
     })));
   }
   if (s.tab === 'values') {
+    strength.row.hidden = !s.values.squint;
     tones.row.classList.toggle('off', !s.values.on);
     const iso = s.values.isolate;
     $('isolate-hint').textContent = iso === null ? 'Tap a value to show it alone.' : 'Everything else is light red. Tap the value again to show all.';

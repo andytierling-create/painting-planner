@@ -7,7 +7,7 @@ It supports iPadOS and iOS 15 and later, so check new CSS and JavaScript feature
 There is no build step: the files here are the site, served by GitHub Pages from `main`. Photos, projects and paints are stored only on the device that uses the app.
 
 - `app.js`: screens, controls, zoom and drawing
-- `image.js`: grid averages, colour and value simplifying
+- `image.js`: grid averages, colour and value simplifying, value squint
 - `mix.js`: paint list and mixing recipes (Kubelka-Munk)
 - `paints.js`: your paints, adding them from a photo, editing
 - `swatch.js`: finds painted squares, corrects their colour against the paper, reads the names

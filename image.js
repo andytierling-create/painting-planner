@@ -25,6 +25,65 @@ const Picture = (() => {
     return out;
   }
 
+  // What you see when you squint: small detail melts away and the big light and dark shapes stay, with their edges.
+  // Works on a small copy. A round median drops anything thinner than its radius without smearing edges, then a light blur softens it.
+  const SQUINT_SIDE = 480;
+  function squint(px, w, h, strength) { // strength 1 to 10. Returns greys as pixels, the same size as the photo
+    const k = Math.min(1, SQUINT_SIDE / Math.max(w, h)), sw = Math.max(1, Math.round(w * k)), sh = Math.max(1, Math.round(h * k));
+    const sum = new Float64Array(sw * sh), count = new Uint32Array(sw * sh);
+    for (let y = 0, i = 0; y < h; y++) {
+      const row = Math.min(sh - 1, y * sh / h | 0) * sw;
+      for (let x = 0; x < w; x++, i += 4) { const o = row + Math.min(sw - 1, x * sw / w | 0); sum[o] += luma(LIN[px[i]], LIN[px[i + 1]], LIN[px[i + 2]]); count[o]++; }
+    }
+    let a = Uint8ClampedArray.from(sum, (s, i) => Mix.unlin(s / count[i]));
+    const r = Math.max(1, Math.round(Math.max(sw, sh) / SQUINT_SIDE * (1 + strength * 1.6)));
+    a = median(median(a, sw, sh, r), sw, sh, Math.max(1, r >> 1));
+    let f = Float32Array.from(a);
+    const soft = Math.max(1, Math.round(r / 5));
+    for (let i = 0; i < 2; i++) f = mean(f, sw, sh, soft);
+    const out = new Uint8ClampedArray(w * h * 4);
+    for (let y = 0, i = 0; y < h; y++) {
+      const v = Math.min(sh - 1, Math.max(0, (y + 0.5) * sh / h - 0.5)), y0 = v | 0, y1 = Math.min(sh - 1, y0 + 1), fy = v - y0;
+      for (let x = 0; x < w; x++, i += 4) {
+        const u = Math.min(sw - 1, Math.max(0, (x + 0.5) * sw / w - 0.5)), x0 = u | 0, x1 = Math.min(sw - 1, x0 + 1), fx = u - x0;
+        const top = f[y0 * sw + x0] * (1 - fx) + f[y0 * sw + x1] * fx, low = f[y1 * sw + x0] * (1 - fx) + f[y1 * sw + x1] * fx;
+        out[i] = out[i + 1] = out[i + 2] = top * (1 - fy) + low * fy; out[i + 3] = 255;
+      }
+    }
+    return out;
+  }
+  function median(src, w, h, r) { // over a disc, keeping a running count of greys along each row
+    const out = new Uint8ClampedArray(src.length), half = Array.from({ length: 2 * r + 1 }, (_, i) => Math.round(Math.sqrt((r + 0.5) ** 2 - (i - r) ** 2) - 0.5));
+    const at = (x, y) => src[Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))];
+    const middle = half.reduce((s, n) => s + 2 * n + 1, 0) >> 1, hist = new Uint16Array(256);
+    for (let y = 0; y < h; y++) {
+      hist.fill(0); let m = 0, below = 0; // below: how many in the disc are darker than m
+      for (let j = -r; j <= r; j++) for (let i = -half[j + r]; i <= half[j + r]; i++) hist[at(i, y + j)]++;
+      for (let x = 0; x < w; x++) {
+        if (x) for (let j = -r; j <= r; j++) {
+          const n = half[j + r], gone = at(x - 1 - n, y + j), come = at(x + n, y + j);
+          hist[gone]--; hist[come]++; below += (come < m) - (gone < m);
+        }
+        while (below > middle) below -= hist[--m];
+        while (below + hist[m] <= middle) below += hist[m++];
+        out[y * w + x] = m;
+      }
+    }
+    return out;
+  }
+  function mean(src, w, h, r) { // box blur of one channel
+    const pass = (from, n, m, step, line) => {
+      const to = new Float32Array(from.length);
+      for (let y = 0; y < m; y++) {
+        const at = i => from[y * line + Math.min(n - 1, Math.max(0, i)) * step]; let s = 0;
+        for (let i = -r; i <= r; i++) s += at(i);
+        for (let x = 0; x < n; x++) { to[y * line + x * step] = s / (2 * r + 1); s += at(x + r + 1) - at(x - r); }
+      }
+      return to;
+    };
+    return pass(pass(src, w, h, 1, w), h, w, w, 1);
+  }
+
   // OKLab with hue and strength counted double, so a small red apple is not merged into a brown table.
   const seen = c => { const l = Mix.rgbLab(c); return [l[0], l[1] * 2, l[2] * 2]; };
 
@@ -93,10 +152,10 @@ const Picture = (() => {
       const s = Math.max(w, h) / g.long;
       return { cols: Math.ceil(w / s - 1e-6), rows: Math.ceil(h / s - 1e-6), cw: s, ch: s };
     }
-    averages(g) {
+    averages(g, px = this.px, from = 'photo') {
       const G = Picture.grid(g, this.w, this.h);
-      return this.once('avg', [G.cols, G.rows, G.cw, G.ch].join(), () => {
-        const n = G.cols * G.rows, s = new Float64Array(n * 4), { w, h, px } = this;
+      return this.once('avg', [from, G.cols, G.rows, G.cw, G.ch].join(), () => {
+        const n = G.cols * G.rows, s = new Float64Array(n * 4), { w, h } = this;
         const col = Uint16Array.from({ length: w }, (_, x) => Math.min(G.cols - 1, (x + 0.5) / G.cw));
         for (let y = 0, i = 0; y < h; y++) {
           const row = Math.min(G.rows - 1, Math.floor((y + 0.5) / G.ch)) * G.cols;
@@ -119,7 +178,9 @@ const Picture = (() => {
     // s: project settings, look: 'colour' or 'values'. Returns { cells, grid } or { canvas }, plus the palette or bands.
     render(s, look) {
       const cells = s.grid.on && s.grid.fill === 'average', G = Picture.grid(s.grid, this.w, this.h);
-      const src = cells ? this.averages(s.grid) : null, tag = cells ? [G.cols, G.rows, G.cw, G.ch].join() : 'px';
+      const strength = look === 'values' && s.values.squint ? s.values.strength : 0;
+      const squinted = strength ? this.once('squint', strength, () => squint(this.px, this.w, this.h, strength)) : null;
+      const src = !cells ? null : squinted ? this.averages(s.grid, squinted, 'squint' + strength) : this.averages(s.grid), tag = cells ? [G.cols, G.rows, G.cw, G.ch].join() : 'px';
       const res = { grid: G };
       let map = null;
       if (look === 'colour') {
@@ -141,14 +202,17 @@ const Picture = (() => {
         const level = Array.from({ length: n }, (_, i) => GREY[Math.round(lo + (i + 0.5) * (hi - lo) / n)]);
         res.bands = level;
         const tone = band.map((b, L) => { const g = v.on ? level[b] : GREY[L]; return v.isolate !== null && v.isolate !== b ? APART : [g, g, g]; });
-        map = (r, g, b) => tone[Math.round(lightness(luma(LIN[r], LIN[g], LIN[b])))];
+        if (squinted) { // already grey, so keep all 256 steps and the soft edges stay smooth
+          const fine = Array.from({ length: 256 }, (_, g) => { const t = tone[Math.round(lightness(LIN[g]))]; return v.on || t === APART ? t : [g, g, g]; });
+          map = g => fine[g];
+        } else map = (r, g, b) => tone[Math.round(lightness(luma(LIN[r], LIN[g], LIN[b])))];
       }
       if (cells) {
         const c = res.cells = new Uint8ClampedArray(src.length);
         for (let i = 0; i < src.length; i += 3) c.set(map(src[i], src[i + 1], src[i + 2]), i);
         return res;
       }
-      const from = look === 'colour' || s.values.on ? this.soft : this.px, ctx = this.out.getContext('2d'), img = ctx.createImageData(this.w, this.h), d = img.data;
+      const from = squinted || (look === 'colour' || s.values.on ? this.soft : this.px), ctx = this.out.getContext('2d'), img = ctx.createImageData(this.w, this.h), d = img.data;
       let pr = -1, pg = -1, pb = -1, t;
       for (let i = 0; i < d.length; i += 4) {
         const r = from[i], g = from[i + 1], b = from[i + 2];
